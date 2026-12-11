@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>保險客戶管理系統 | Insurance CRM Pro</title>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* 自訂細緻捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- 頂部極簡導覽列 (高度 64px，絕不擁擠)                                  -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200 h-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-4">
+            <!-- 左側：Logo 與系統名稱 -->
+            <div class="flex items-center gap-3 shrink-0 cursor-pointer" onclick="App.Navigation.switchTab('clients')">
+                <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span class="font-bold text-slate-900 text-base sm:text-lg tracking-tight whitespace-nowrap">保險客戶管理</span>
+                    <span class="hidden sm:inline-block text-xs font-semibold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-md whitespace-nowrap">CRM Pro</span>
+                </div>
+            </div>
+
+            <!-- 中間：三大獨立功能分頁切換 (桌機版) -->
+            <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/60">
+                <button id="navTab-clients" onclick="App.Navigation.switchTab('clients')"
+                    class="px-4 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-white text-brand-600 shadow-xs">
+                    <i data-lucide="users" class="w-4 h-4"></i> 保戶總覽
+                </button>
+                <button id="navTab-catalog" onclick="App.Navigation.switchTab('catalog')"
+                    class="px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-600 hover:text-slate-900">
+                    <i data-lucide="package" class="w-4 h-4"></i> 商品套件庫
+                </button>
+                <button id="navTab-commission" onclick="App.Navigation.switchTab('commission')"
+                    class="px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-600 hover:text-slate-900">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i> 預計所得中心
+                </button>
+            </nav>
+
+            <!-- 右側：新增保戶主按鈕 + 設定齒輪 -->
+            <div class="flex items-center gap-2.5 shrink-0">
+                <button onclick="App.ClientForm.openCreate()"
+                    class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-xs flex items-center gap-1.5 whitespace-nowrap transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i> 新增保戶
+                </button>
+                <button onclick="App.Settings.openModal()" title="系統設定與備份"
+                    class="p-2.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl border border-slate-200 transition">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 手機版分頁導覽列 -->
+    <div class="md:hidden bg-white border-b border-slate-200 px-4 py-2 flex items-center justify-around gap-2">
+        <button id="mobileNavTab-clients" onclick="App.Navigation.switchTab('clients')"
+            class="flex-1 py-2 rounded-lg text-xs font-semibold text-center bg-brand-50 text-brand-600 whitespace-nowrap">
+            保戶總覽
+        </button>
+        <button id="mobileNavTab-catalog" onclick="App.Navigation.switchTab('catalog')"
+            class="flex-1 py-2 rounded-lg text-xs font-medium text-center text-slate-600 whitespace-nowrap">
+            商品套件庫
+        </button>
+        <button id="mobileNavTab-commission" onclick="App.Navigation.switchTab('commission')"
+            class="flex-1 py-2 rounded-lg text-xs font-medium text-center text-slate-600 whitespace-nowrap">
+            預計所得中心
+        </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 主內容區 (寬度 max-w-7xl，留白充足)                                    -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ================================================================= -->
+        <!-- 分頁一：保戶總覽 (Clients View)                                   -->
+        <!-- ================================================================= -->
+        <section id="view-clients" class="space-y-6 fade-in">
+            <!-- 精簡搜尋與多維度篩選列 -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <!-- 即時搜尋框 -->
+                    <div class="relative flex-1 max-w-md">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="filterSearch" oninput="App.ClientsView.render()"
+                            placeholder="搜尋姓名、電話、車牌號碼、職業或地區..."
+                            class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15 outline-none transition">
+                    </div>
+
+                    <!-- 右側快捷提示與重設 -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="text-xs text-slate-500 whitespace-nowrap">
+                            共顯示 <strong id="clientMatchCount" class="text-slate-900 font-bold">0</strong> 位保戶
+                        </span>
+                        <button onclick="App.ClientsView.resetFilters()"
+                            class="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/70 rounded-xl whitespace-nowrap transition flex items-center gap-1.5">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 重設篩選
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 6 大條件下拉篩選列 -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1">
+                    <select id="filterBirthday" onchange="App.ClientsView.render()"
+                        class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-brand-500">
+                        <option value="">🎂 生日月份：全部</option>
+                        <option value="thisMonth">✨ 本月壽星</option>
+                        <option value="1">1 月壽星</option>
+                        <option value="2">2 月壽星</option>
+                        <option value="3">3 月壽星</option>
+                        <option value="4">4 月壽星</option>
+                        <option value="5">5 月壽星</option>
+                        <option value="6">6 月壽星</option>
+                        <option value="7">7 月壽星</option>
+                        <option value="8">8 月壽星</option>
+                        <option value="9">9 月壽星</option>
+                        <option value="10">10 月壽星</option>
+                        <option value="11">11 月壽星</option>
+                        <option value="12">12 月壽星</option>
+                    </select>
+
+                    <select id="filterOccClass" onchange="App.ClientsView.render()"
+                        class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-brand-500">
+                        <option value="">💼 職業等級：全部</option>
+                        <option value="1">第 1 類（內勤/低風險）</option>
+                        <option value="2">第 2 類（外勤/輕度）</option>
+                        <option value="3">第 3 類（技術/中度）</option>
+                        <option value="4">第 4 類（駕駛/高度）</option>
+                        <option value="5">第 5 類（高危險作業）</option>
+                        <option value="6">第 6 類（極高風險）</option>
+                    </select>
+
+                    <select id="filterVehicle" onchange="App.ClientsView.render()"
+                        class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-brand-500">
+                        <option value="">🚗 車險到期：全部</option>
+                        <option value="expiring60">⚠️ 60 天內到期 / 已過期</option>
+                        <option value="expired">🚨 已過期需立即續保</option>
+                        <option value="normal">✅ 保障正常（60天以上）</option>
+                    </select>
+
+                    <select id="filterGender" onchange="App.ClientsView.render()"
+                        class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-brand-500">
+                        <option value="">👤 性別：全部</option>
+                        <option value="男">男性</option>
+                        <option value="女">女性</option>
+                    </select>
+
+                    <select id="filterRegion" onchange="App.ClientsView.render()"
+                        class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-brand-500">
+                        <option value="">📍 居住地區：全部</option>
+                        <option value="台北市">台北市</option>
+                        <option value="新北市">新北市</option>
+                        <option value="桃園市">桃園市</option>
+                        <option value="新竹縣市">新竹縣市</option>
+                        <option value="台中市">台中市</option>
+                        <option value="台南市">台南市</option>
+                        <option value="高雄市">高雄市</option>
+                        <option value="其他地區">其他地區</option>
+                    </select>
+
+                    <input type="text" id="filterOccKeyword" oninput="App.ClientsView.render()"
+                        placeholder="篩選職業名稱..."
+                        class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 outline-none focus:border-brand-500">
+                </div>
+            </div>
+
+            <!-- 保戶卡片網格 (桌機最多 3 欄，確保每張卡片寬度充足不擠字) -->
+            <div id="clientsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 由 JS 動態渲染 -->
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 分頁二：商品套件庫 (Product Catalog View)                         -->
+        <!-- ================================================================= -->
+        <section id="view-catalog" class="hidden space-y-6 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">保險商品套件庫</h2>
+                    <p class="text-sm text-slate-500 mt-1">建立常用商品保障內容與首/續年度佣金率，在保戶檔案中可一鍵套用並自動計算未來收入。</p>
+                </div>
+                <button onclick="App.CatalogView.openFormModal()"
+                    class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-xs flex items-center gap-2 whitespace-nowrap self-start sm:self-auto transition">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> 新增商品套件
+                </button>
+            </div>
+
+            <!-- 商品卡片網格 (最多 3 欄) -->
+            <div id="catalogGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- 由 JS 動態渲染 -->
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 分頁三：預計所得中心 (Commission Forecast View)                   -->
+        <!-- ================================================================= -->
+        <section id="view-commission" class="hidden space-y-6 fade-in">
+            <!-- 頂部標題與時間維度切換 -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">預計所得與佣金預測中心</h2>
+                    <p class="text-sm text-slate-500 mt-1">依據所有保戶保單生效日、首年度佣金 (FYC) 與續年度佣金 (RYC) 自動推算各時間點進帳。</p>
+                </div>
+
+                <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto">
+                    <button id="commPeriod-12m" onclick="App.CommissionView.setPeriod('12m')"
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-brand-600 shadow-2xs whitespace-nowrap transition">
+                        未來 12 個月（逐月）
+                    </button>
+                    <button id="commPeriod-5y" onclick="App.CommissionView.setPeriod('5y')"
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+                        未來 5 年（逐年）
+                    </button>
+                    <button id="commPeriod-10y" onclick="App.CommissionView.setPeriod('10y')"
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+                        未來 10 年（逐年）
+                    </button>
+                </div>
+            </div>
+
+            <!-- 三張乾淨的預計所得指標卡 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">本月預計所得</span>
+                    <div class="text-2xl font-bold text-slate-900" id="kpiCommThisMonth">NT$ 0</div>
+                    <p class="text-xs text-slate-500" id="kpiCommThisMonthSub">首佣 NT$ 0 ・ 續佣 NT$ 0</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">未來 12 個月預計總所得</span>
+                    <div class="text-2xl font-bold text-brand-600" id="kpiComm12m">NT$ 0</div>
+                    <p class="text-xs text-slate-500" id="kpiComm12mSub">首佣 NT$ 0 ・ 續佣 NT$ 0</p>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">未來 5 年累計預計所得</span>
+                    <div class="text-2xl font-bold text-emerald-600" id="kpiComm5y">NT$ 0</div>
+                    <p class="text-xs text-slate-500" id="kpiComm5ySub">首佣 NT$ 0 ・ 續佣 NT$ 0</p>
+                </div>
+            </div>
+
+            <!-- SVG 堆疊柱狀圖 -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">各時間點預計所得分佈圖</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">點擊圖表上任一柱狀，下方將立即篩選顯示該時間點預計入帳的保單明細</p>
+                    </div>
+                    <div class="flex items-center gap-5 text-xs font-medium">
+                        <span class="flex items-center gap-2 whitespace-nowrap">
+                            <span class="w-3 h-3 rounded-xs bg-brand-600 inline-block"></span> 首年度佣金 (FYC)
+                        </span>
+                        <span class="flex items-center gap-2 whitespace-nowrap">
+                            <span class="w-3 h-3 rounded-xs bg-emerald-500 inline-block"></span> 續年度佣金 (RYC)
+                        </span>
+                    </div>
+                </div>
+                <div id="commissionSvgContainer" class="w-full overflow-x-auto pt-2">
+                    <!-- 由 JS 生成乾淨 SVG 柱狀圖 -->
+                </div>
+            </div>
+
+            <!-- 預計所得明細表 -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+                <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <h3 id="commTableTitle" class="font-bold text-slate-900 text-sm">全部預測期間預計進帳明細</h3>
+                        <span id="commTableCount" class="text-xs font-semibold bg-brand-50 text-brand-700 px-2.5 py-0.5 rounded-full">0 筆</span>
+                    </div>
+                    <button id="commClearFilterBtn" onclick="App.CommissionView.selectBucket(null)"
+                        class="hidden text-xs font-semibold text-brand-600 hover:text-brand-700 whitespace-nowrap">
+                        顯示全部時間點
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
+                                <th class="py-3 px-6 font-semibold whitespace-nowrap">預計入帳時間</th>
+                                <th class="py-3 px-6 font-semibold whitespace-nowrap">保戶姓名</th>
+                                <th class="py-3 px-6 font-semibold">商品名稱</th>
+                                <th class="py-3 px-6 font-semibold whitespace-nowrap">佣金類別</th>
+                                <th class="py-3 px-6 font-semibold text-right whitespace-nowrap">當期保費基數</th>
+                                <th class="py-3 px-6 font-semibold text-right whitespace-nowrap">佣金率</th>
+                                <th class="py-3 px-6 font-semibold text-right whitespace-nowrap">預計所得</th>
+                            </tr>
+                        </thead>
+                        <tbody id="commTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <!-- 由 JS 渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 彈窗 1：【第一層】獨立保戶專屬資料庫視窗 (寬度 max-w-3xl，留白充足)     -->
+    <!-- ===================================================================== -->
+    <div id="clientDetailModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+            <!-- 視窗頂部：保戶姓名與快捷操作 -->
+            <div class="px-6 py-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4 bg-white shrink-0">
+                <div class="flex items-center gap-3.5">
+                    <div id="detailAvatar" class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 font-bold text-lg flex items-center justify-center shrink-0">
+                        王
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h3 id="detailName" class="text-lg font-bold text-slate-900">保戶姓名</h3>
+                            <span id="detailOccBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 whitespace-nowrap">第 1 類</span>
+                            <span id="detailBirthdayBadge" class="hidden text-xs font-semibold px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">🎂 本月壽星</span>
+                        </div>
+                        <p id="detailSubInfo" class="text-xs text-slate-500 mt-1">性別 • 年齡 • 職業 • 地區</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="App.LineModal.openFromActiveClient()"
+                        class="px-3.5 py-2 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
+                        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> LINE 提醒
+                    </button>
+                    <button onclick="App.ClientForm.openEditFromActive()"
+                        class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
+                        <i data-lucide="edit-2" class="w-3.5 h-3.5"></i> 編輯資料
+                    </button>
+                    <button onclick="App.ClientDetail.close()"
+                        class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 視窗滾動內容區 -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                <!-- 基本聯絡與車險狀態摘要列 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-xs">
+                    <div>
+                        <span class="text-slate-400 block">聯絡電話 / 生日</span>
+                        <span id="detailPhoneBirth" class="font-semibold text-slate-800 mt-1 block">-</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">居住地址</span>
+                        <span id="detailAddress" class="font-semibold text-slate-800 mt-1 block">-</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">汽機車車牌與到期日</span>
+                        <span id="detailVehicle" class="font-semibold text-slate-800 mt-1 block">-</span>
+                    </div>
+                </div>
+
+                <!-- 獨立保費摘要橫幅（提供第二層成長曲線入口） -->
+                <div class="bg-brand-50/70 border border-brand-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-semibold text-brand-700">此保戶目前年度應繳總保費</span>
+                        <div class="flex items-baseline gap-2 mt-1">
+                            <span id="detailCurrentAnnualPremium" class="text-2xl font-bold text-slate-900">NT$ 0</span>
+                            <span class="text-xs text-slate-500">/ 年（月繳參考 <span id="detailMonthlyRef">NT$ 0</span>）</span>
+                        </div>
+                    </div>
+                    <button onclick="App.CurveModal.open()"
+                        class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xs flex items-center gap-2 whitespace-nowrap self-start sm:self-auto transition">
+                        <i data-lucide="line-chart" class="w-4 h-4"></i> 查看未來保費成長曲線 →
+                    </button>
+                </div>
+
+                <!-- 視窗內雙分頁切換標籤 -->
+                <div class="border-b border-slate-200 flex items-center gap-6">
+                    <button id="detailTabBtn-policies" onclick="App.ClientDetail.switchInnerTab('policies')"
+                        class="pb-3 text-sm font-bold text-brand-600 border-b-2 border-brand-600 whitespace-nowrap transition">
+                        保障內容與保單明細 (<span id="detailPolicyCount">0</span>)
+                    </button>
+                    <button id="detailTabBtn-logs" onclick="App.ClientDetail.switchInnerTab('logs')"
+                        class="pb-3 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent whitespace-nowrap transition">
+                        服務追蹤紀錄 (<span id="detailLogCount">0</span>)
+                    </button>
+                </div>
+
+                <!-- 內分頁 A：保障內容與保單明細 -->
+                <div id="detailInner-policies" class="space-y-5">
+                    <!-- 一鍵套用商品套件庫表單 -->
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i data-lucide="package-plus" class="w-4 h-4 text-brand-600"></i> 從商品套件庫套入新保單
+                            </span>
+                            <div class="flex items-center gap-2">
+                                <select id="applyCatalogDropdown" onchange="App.ClientDetail.applyCatalogTemplate()"
+                                    class="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-brand-500 max-w-xs">
+                                    <option value="">-- 選擇商品套件自動帶入 --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <form id="addPolicyForm" onsubmit="App.ClientDetail.handleAddPolicy(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+                            <input type="text" id="newPolName" required placeholder="商品名稱（選擇上方套件可自動帶入）"
+                                class="sm:col-span-6 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-brand-500">
+                            <input type="number" id="newPolPremium" required min="0" placeholder="年繳保費 (NTD)"
+                                class="sm:col-span-3 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-brand-500">
+                            <input type="date" id="newPolDate" required title="保單生效日"
+                                class="sm:col-span-3 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-brand-500">
+
+                            <div class="sm:col-span-3">
+                                <select id="newPolRateType" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none">
+                                    <option value="level">平準費率 (固定)</option>
+                                    <option value="natural">自然費率 (隨年齡漲)</option>
+                                </select>
+                            </div>
+                            <input type="number" id="newPolPayYears" min="1" max="99" value="20" placeholder="繳費年期" title="繳費總年期"
+                                class="sm:col-span-2 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none">
+                            <input type="number" id="newPolFyc" min="0" max="200" step="0.1" value="35" placeholder="首佣%" title="首年度佣金百分比 (%)"
+                                class="sm:col-span-2 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none">
+                            <input type="number" id="newPolRyc" min="0" max="100" step="0.1" value="10" placeholder="續佣%" title="續年度佣金百分比 (%)"
+                                class="sm:col-span-2 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none">
+                            <input type="number" id="newPolRycYears" min="0" max="50" value="4" placeholder="續佣年數" title="續佣領取年數"
+                                class="sm:col-span-3 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none">
+
+                            <textarea id="newPolCoverages" rows="2" placeholder="保障內容明細（每行一項，套用商品套件時將自動填入）"
+                                class="sm:col-span-9 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs outline-none focus:border-brand-500"></textarea>
+                            <button type="submit"
+                                class="sm:col-span-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold py-2 px-4 transition whitespace-nowrap">
+                                + 加入此保單
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- 已投保保單列表 -->
+                    <div id="detailPoliciesList" class="space-y-3">
+                        <!-- 由 JS 渲染 -->
+                    </div>
+                </div>
+
+                <!-- 內分頁 B：服務追蹤紀錄 -->
+                <div id="detailInner-logs" class="hidden space-y-4">
+                    <form onsubmit="App.ClientDetail.handleAddLog(event)" class="flex flex-col sm:flex-row gap-3">
+                        <select id="newLogType" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium outline-none">
+                            <option value="📞 電話關懷">📞 電話關懷</option>
+                            <option value="💬 LINE 聯繫">💬 LINE 聯繫</option>
+                            <option value="📋 保單健檢">📋 保單健檢</option>
+                            <option value="🔔 續保提醒">🔔 續保提醒</option>
+                            <option value="🏥 理賠服務">🏥 理賠服務</option>
+                        </select>
+                        <input type="text" id="newLogContent" required placeholder="輸入本次服務追蹤或溝通重點..."
+                            class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs outline-none focus:bg-white focus:border-brand-500">
+                        <button type="submit"
+                            class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition">
+                            新增紀錄
+                        </button>
+                    </form>
+
+                    <div id="detailLogsList" class="space-y-3">
+                        <!-- 由 JS 渲染 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 彈窗 2：【第二層】未來保費成長曲線專屬視窗 (獨立乾淨 Modal)             -->
+    <!-- ===================================================================== -->
+    <div id="curveModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+            <!-- 頂部返回列 -->
+            <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="App.CurveModal.close()"
+                        class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> 返回保戶檔案
+                    </button>
+                    <h3 id="curveModalTitle" class="text-base font-bold text-slate-900">未來保費成長曲線預測</h3>
+                </div>
+
+                <!-- 預測年限切換 -->
+                <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button id="curveHorizon-10" onclick="App.CurveModal.setHorizon(10)"
+                        class="px-3 py-1 rounded-lg text-xs font-medium text-slate-600 whitespace-nowrap transition">未來 10 年</button>
+                    <button id="curveHorizon-20" onclick="App.CurveModal.setHorizon(20)"
+                        class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-brand-600 shadow-2xs whitespace-nowrap transition">未來 20 年</button>
+                    <button id="curveHorizon-30" onclick="App.CurveModal.setHorizon(30)"
+                        class="px-3 py-1 rounded-lg text-xs font-medium text-slate-600 whitespace-nowrap transition">未來 30 年</button>
+                </div>
+            </div>
+
+            <!-- 曲線內容主體 -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+                <!-- 圖表卡片 -->
+                <div class="bg-slate-50/60 p-5 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-slate-700">年度應繳總保費趨勢（含自然費率每 5 歲階梯調升與平準費率滿期歸零）</span>
+                        <div class="flex items-center gap-4 text-xs">
+                            <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-xs bg-brand-500 inline-block"></span> 平準費率</span>
+                            <span class="flex items-center gap-1.5 whitespace-nowrap"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400 inline-block"></span> 自然費率</span>
+                        </div>
+                    </div>
+                    <div id="curveSvgContainer" class="w-full overflow-x-auto">
+                        <!-- SVG 曲線圖 -->
+                    </div>
+                </div>
+
+                <!-- 逐年保費明細表 -->
+                <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
+                                <th class="py-3 px-5 font-semibold whitespace-nowrap">年度</th>
+                                <th class="py-3 px-5 font-semibold whitespace-nowrap">保戶年齡</th>
+                                <th class="py-3 px-5 font-semibold text-right whitespace-nowrap">該年應繳總保費</th>
+                                <th class="py-3 px-5 font-semibold text-right whitespace-nowrap">較前一年增減</th>
+                            </tr>
+                        </thead>
+                        <tbody id="curveTableBody" class="divide-y divide-slate-100">
+                            <!-- 由 JS 渲染 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 彈窗 3：新增 / 編輯保戶資料表單 Modal                                  -->
+    <!-- ===================================================================== -->
+    <div id="clientFormModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="clientFormModalTitle" class="text-base font-bold text-slate-900">新增保戶基本資料</h3>
+                <button onclick="App.ClientForm.close()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="clientForm" onsubmit="App.ClientForm.handleSubmit(event)" class="flex-1 overflow-y-auto p-6 space-y-4 text-sm">
+                <input type="hidden" id="cfId">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">保戶姓名 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="cfName" required placeholder="例如：陳冠宇"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">性別 <span class="text-rose-500">*</span></label>
+                        <select id="cfGender" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                            <option value="男">男</option>
+                            <option value="女">女</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">出生年月日 <span class="text-rose-500">*</span></label>
+                        <input type="date" id="cfBirthday" required
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">聯絡電話</label>
+                        <input type="text" id="cfPhone" placeholder="0912-345-678"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">職業名稱 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="cfOccupation" required placeholder="例如：軟體工程師"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">職業等級 <span class="text-rose-500">*</span></label>
+                        <select id="cfOccClass" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                            <option value="1">第 1 類（內勤行政/教師）</option>
+                            <option value="2">第 2 類（外勤業務/工程師）</option>
+                            <option value="3">第 3 類（技術維修/餐飲）</option>
+                            <option value="4">第 4 類（職業駕駛/物流）</option>
+                            <option value="5">第 5 類（營造高空作業）</option>
+                            <option value="6">第 6 類（極高危險作業）</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">居住地區</label>
+                        <select id="cfRegion" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                            <option value="台北市">台北市</option>
+                            <option value="新北市">新北市</option>
+                            <option value="桃園市">桃園市</option>
+                            <option value="新竹縣市">新竹縣市</option>
+                            <option value="台中市">台中市</option>
+                            <option value="台南市">台南市</option>
+                            <option value="高雄市">高雄市</option>
+                            <option value="其他地區">其他地區</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">詳細地址</label>
+                        <input type="text" id="cfAddress" placeholder="例如：中壢區青埔路"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">汽機車車牌號碼</label>
+                        <input type="text" id="cfVehiclePlate" placeholder="例如：BGH-8821 (休旅車)"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">汽機車保險到期日</label>
+                        <input type="date" id="cfVehicleExpiry"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
+                    <button type="button" onclick="App.ClientForm.close()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                    <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl shadow-xs">儲存保戶資料</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 彈窗 4：新增 / 編輯商品套件表單 Modal                                  -->
+    <!-- ===================================================================== -->
+    <div id="catalogFormModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="catalogFormTitle" class="text-base font-bold text-slate-900">新增商品套件</h3>
+                <button onclick="App.CatalogView.closeFormModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="catalogForm" onsubmit="App.CatalogView.handleSubmit(event)" class="flex-1 overflow-y-auto p-6 space-y-4 text-sm">
+                <input type="hidden" id="catId">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">商品名稱 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="catName" required placeholder="例如：全方位實支實付住院醫療附約"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">保險公司 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="catCompany" required placeholder="例如：富邦人壽"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">險種分類</label>
+                        <select id="catCategory" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                            <option value="醫療險">醫療險</option>
+                            <option value="意外險">意外險</option>
+                            <option value="癌症險">癌症險 / 重大傷病</option>
+                            <option value="壽險">壽險</option>
+                            <option value="儲蓄投資">儲蓄投資</option>
+                            <option value="汽機車險">汽機車險</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">費率類型</label>
+                        <select id="catRateType" class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                            <option value="level">平準費率（固定年繳）</option>
+                            <option value="natural">自然費率（隨年齡階梯調升）</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">預設繳費年期（年）</label>
+                        <input type="number" id="catPayYears" required min="1" max="99" value="20"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">參考首年保費 (NTD) <span class="text-rose-500">*</span></label>
+                        <input type="number" id="catPremium" required min="0" placeholder="例如：18600"
+                            class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                    </div>
+
+                    <!-- 佣金百分比自填區 -->
+                    <div class="sm:col-span-2 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                        <span class="text-xs font-bold text-emerald-900 block">佣金率設定（自動計算預計所得）</span>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-emerald-800 mb-1">首年度佣金 (%)</label>
+                                <input type="number" id="catFyc" required min="0" max="200" step="0.1" value="35"
+                                    class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-1.5 text-sm font-bold text-emerald-700 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-emerald-800 mb-1">續年度佣金 (%)</label>
+                                <input type="number" id="catRyc" required min="0" max="100" step="0.1" value="10"
+                                    class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-1.5 text-sm font-bold text-emerald-700 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-emerald-800 mb-1">續佣領取年數</label>
+                                <input type="number" id="catRycYears" required min="0" max="50" value="4"
+                                    class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-1.5 text-sm font-bold text-slate-800 outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">保障內容與理賠項目明細（每行一項） <span class="text-rose-500">*</span></label>
+                        <textarea id="catCoverages" required rows="4" placeholder="住院病房費限額：3,000 元 / 日&#10;住院醫療雜費限額：20 萬元 / 次"
+                            class="w-full border border-slate-300 rounded-xl p-3 text-xs leading-relaxed outline-none focus:border-brand-500"></textarea>
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
+                    <button type="button" onclick="App.CatalogView.closeFormModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
+                    <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl shadow-xs">儲存商品套件</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 彈窗 5：一鍵產生 LINE 提醒訊息視窗                                     -->
+    <!-- ===================================================================== -->
+    <div id="lineModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-[#06C755] text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    <h3 class="font-bold text-base">LINE 智慧關懷與續保提醒</h3>
+                </div>
+                <button onclick="App.LineModal.close()" class="p-1 hover:bg-white/20 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">情境範本</label>
+                        <select id="lineScenario" onchange="App.LineModal.generateText()"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium outline-none">
+                            <option value="auto">✨ 智慧自動判斷</option>
+                            <option value="birthday">🎂 生日祝賀訊息</option>
+                            <option value="vehicle">🚗 車險續保提醒</option>
+                            <option value="checkup">📋 年度保單健檢邀約</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">語氣風格</label>
+                        <select id="lineTone" onchange="App.LineModal.generateText()"
+                            class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium outline-none">
+                            <option value="warm">親切溫暖（含表情符號）</option>
+                            <option value="formal">專業簡潔（商務禮貌）</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">訊息預覽（可直接微調編輯）</label>
+                    <textarea id="lineMessageText" rows="7"
+                        class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3.5 text-sm leading-relaxed text-slate-800 outline-none focus:bg-white focus:border-[#06C755]"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button onclick="App.LineModal.copyAndLog()"
+                        class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
+                        <i data-lucide="copy" class="w-4 h-4"></i> 複製文字並記錄
+                    </button>
+                    <button onclick="App.LineModal.sendToLineAndLog()"
+                        class="px-4 py-2.5 bg-[#06C755] hover:bg-[#05b34c] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shadow-xs transition">
+                        <i data-lucide="send" class="w-4 h-4"></i> 開啟 LINE 傳送
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 彈窗 6：系統設定與資料備份 Modal                                       -->
+    <!-- ===================================================================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">系統設定與資料備份</h3>
+                <button onclick="App.Settings.closeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-5 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">業務員專屬簽名檔（自動附加於 LINE 訊息末段）</label>
+                    <input type="text" id="settingSignature" placeholder="例如：您的專屬保險顧問 陳小華 敬上"
+                        class="w-full border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-brand-500">
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 space-y-2.5">
+                    <span class="block text-xs font-semibold text-slate-700">資料備份與還原（本機 JSON 檔案）</span>
+                    <div class="flex items-center gap-3">
+                        <button onclick="App.Settings.exportJSON()"
+                            class="flex-1 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="download" class="w-4 h-4"></i> 匯出備份檔
+                        </button>
+                        <label class="flex-1 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                            <i data-lucide="upload" class="w-4 h-4"></i> 匯入還原檔
+                            <input type="file" accept=".json" onchange="App.Settings.importJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-between">
+                    <button onclick="App.Settings.resetDemoData()" class="text-xs text-rose-600 hover:underline font-medium">
+                        還原預設範例資料
+                    </button>
+                    <button onclick="App.Settings.save()" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold rounded-xl">
+                        儲存設定
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 輕量級通知提示 (Toast) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- JavaScript 模組化核心架構                                              -->
+    <!-- ===================================================================== -->
+    <script>
+        const App = {
+            STORAGE_KEYS: {
+                CLIENTS: 'ins_crm_clean_clients_v1',
+                CATALOG: 'ins_crm_clean_catalog_v1',
+                SETTINGS: 'ins_crm_clean_settings_v1'
+            },
+
+            State: {
+                clients: [],
+                catalog: [],
+                settings: {
+                    signature: '您的專屬保險顧問 敬上'
+                },
+                activeClientId: null,
+                lineTargetClientId: null,
+                curveHorizon: 20,
+                commPeriod: '12m',
+                selectedCommBucket: null
+            },
+
+            // =================================================================
+            // 工具函式庫
+            // =================================================================
+            Utils: {
+                escapeHTML(str) {
+                    if (!str) return '';
+                    return String(str)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;');
+                },
+                generateId(prefix) {
+                    return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+                },
+                calculateAge(birthdayStr) {
+                    if (!birthdayStr) return '-';
+                    const today = new Date();
+                    const birth = new Date(birthdayStr);
+                    let age = today.getFullYear() - birth.getFullYear();
+                    const m = today.getMonth() - birth.getMonth();
+                    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+                    return age >= 0 ? age : 0;
+                },
+                isBirthdayThisMonth(birthdayStr) {
+                    if (!birthdayStr) return false;
+                    const today = new Date();
+                    const birth = new Date(birthdayStr);
+                    return (today.getMonth() + 1) === (birth.getMonth() + 1);
+                },
+                getDaysUntil(dateStr) {
+                    if (!dateStr) return null;
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const target = new Date(dateStr);
+                    target.setHours(0, 0, 0, 0);
+                    return Math.round((target - today) / (1000 * 60 * 60 * 24));
+                },
+                // 計算特定西元年該保單的應繳保費（支援平準費率滿期歸零 & 自然費率每5歲階梯調升15%）
+                getPolicyPremiumForYear(policy, targetYear, clientBirthday) {
+                    const base = Number(policy.premium) || 0;
+                    if (base <= 0) return 0;
+                    const startYear = policy.date ? new Date(policy.date).getFullYear() : new Date().getFullYear();
+                    const policyYearIndex = targetYear - startYear + 1;
+                    const payYears = Number(policy.payYears) || 20;
+
+                    if (policyYearIndex < 1 || policyYearIndex > payYears) return 0;
+
+                    if (policy.rateType === 'natural') {
+                        const birthYear = clientBirthday ? new Date(clientBirthday).getFullYear() : (startYear - 35);
+                        const startAge = Math.max(0, startYear - birthYear);
+                        const targetAge = Math.max(0, targetYear - birthYear);
+                        const stepDiff = Math.max(0, Math.floor(targetAge / 5) - Math.floor(startAge / 5));
+                        return Math.round(base * Math.pow(1.15, stepDiff));
+                    }
+                    return base;
+                },
+                getClientCurrentAnnualPremium(client) {
+                    const currentYear = new Date().getFullYear();
+                    return (client.policies || []).reduce((sum, p) => {
+                        return sum + this.getPolicyPremiumForYear(p, currentYear, client.birthday);
+                    }, 0);
+                },
+                showToast(message, type = 'success') {
+                    const container = document.getElementById('toastContainer');
+                    const el = document.createElement('div');
+                    const colors = type === 'success'
+                        ? 'bg-slate-900 text-white border-slate-700'
+                        : 'bg-brand-600 text-white border-brand-500';
+                    el.className = `px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 fade-in ${colors}`;
+                    el.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${this.escapeHTML(message)}</span>`;
+                    container.appendChild(el);
+                    lucide.createIcons();
+                    setTimeout(() => el.remove(), 3000);
+                }
+            },
+
+            // =================================================================
+            // 資料儲存與預設擬真資料庫
+            // =================================================================
+            Store: {
+                init() {
+                    const savedClients = localStorage.getItem(App.STORAGE_KEYS.CLIENTS);
+                    const savedCatalog = localStorage.getItem(App.STORAGE_KEYS.CATALOG);
+                    const savedSettings = localStorage.getItem(App.STORAGE_KEYS.SETTINGS);
+
+                    if (savedSettings) {
+                        App.State.settings = JSON.parse(savedSettings);
+                    }
+                    if (savedCatalog) {
+                        App.State.catalog = JSON.parse(savedCatalog);
+                    } else {
+                        this.seedDefaultCatalog();
+                    }
+                    if (savedClients) {
+                        App.State.clients = JSON.parse(savedClients);
+                    } else {
+                        this.seedDefaultClients();
+                    }
+                },
+                saveAll() {
+                    localStorage.setItem(App.STORAGE_KEYS.CLIENTS, JSON.stringify(App.State.clients));
+                    localStorage.setItem(App.STORAGE_KEYS.CATALOG, JSON.stringify(App.State.catalog));
+                    localStorage.setItem(App.STORAGE_KEYS.SETTINGS, JSON.stringify(App.State.settings));
+                },
+                seedDefaultCatalog() {
+                    App.State.catalog = [
+                        {
+                            id: 'CAT-1',
+                            name: '全方位實支實付住院醫療附約',
+                            company: '富邦人壽',
+                            category: '醫療險',
+                            rateType: 'natural',
+                            payYears: 75,
+                            premium: 18600,
+                            fyc: 35,
+                            ryc: 10,
+                            rycYears: 5,
+                            coverages: [
+                                '住院病房費限額：3,000 元 / 日',
+                                '住院醫療雜費限額：20 萬元 / 次',
+                                '門診手術及雜費限額：10 萬元 / 次'
+                            ]
+                        },
+                        {
+                            id: 'CAT-2',
+                            name: '醫卡讚重大傷病一次金終身險',
+                            company: '全球人壽',
+                            category: '癌症險',
+                            rateType: 'level',
+                            payYears: 20,
+                            premium: 34500,
+                            fyc: 50,
+                            ryc: 10,
+                            rycYears: 4,
+                            coverages: [
+                                '取得健保重大傷病卡一次給付：100 萬元',
+                                '特定嚴重重大傷病額外增額：20 萬元',
+                                '身故退還所繳保費總和 1.06 倍'
+                            ]
+                        },
+                        {
+                            id: 'CAT-3',
+                            name: '新安心意外傷害專案（含意外實支）',
+                            company: '國泰人壽',
+                            category: '意外險',
+                            rateType: 'level',
+                            payYears: 65,
+                            premium: 4200,
+                            fyc: 25,
+                            ryc: 12,
+                            rycYears: 10,
+                            coverages: [
+                                '意外身故及失能保險金：300 萬元',
+                                '意外傷害醫療實支實付：10 萬元',
+                                '意外住院日額：2,000 元 / 日'
+                            ]
+                        },
+                        {
+                            id: 'CAT-4',
+                            name: '自用小客車強制險 + 第三人 + 超額套裝',
+                            company: '新光產險',
+                            category: '汽機車險',
+                            rateType: 'level',
+                            payYears: 50,
+                            premium: 11800,
+                            fyc: 18,
+                            ryc: 15,
+                            rycYears: 30,
+                            coverages: [
+                                '強制汽車責任險：死殘 200 萬 / 醫療 20 萬',
+                                '第三人責任險體傷：每人 300 萬 / 事故 600 萬',
+                                '超額責任險（甲式）：每事故最高 1,000 萬元'
+                            ]
+                        },
+                        {
+                            id: 'CAT-5',
+                            name: '美利人生美元利率變動型終身壽險',
+                            company: '南山人壽',
+                            category: '儲蓄投資',
+                            rateType: 'level',
+                            payYears: 6,
+                            premium: 96000,
+                            fyc: 28,
+                            ryc: 6,
+                            rycYears: 5,
+                            coverages: [
+                                '6年期滿逐年複利增值宣告利率回饋',
+                                '身故保險金高倍數保障與資產傳承',
+                                '意外 2~6 級失能豁免後續各期保費'
+                            ]
+                        }
+                    ];
+                    this.saveAll();
+                },
+                seedDefaultClients() {
+                    const today = new Date();
+                    const curYear = today.getFullYear();
+                    const curMonthStr = String(today.getMonth() + 1).padStart(2, '0');
+                    const nextMonthStr = String(((today.getMonth() + 1) % 12) + 1).padStart(2, '0');
+
+                    const in12Days = new Date(today);
+                    in12Days.setDate(today.getDate() + 12);
+                    const in12DaysStr = in12Days.toISOString().split('T')[0];
+
+                    const past4Days = new Date(today);
+                    past4Days.setDate(today.getDate() - 4);
+                    const past4DaysStr = past4Days.toISOString().split('T')[0];
+
+                    const in140Days = new Date(today);
+                    in140Days.setDate(today.getDate() + 140);
+                    const in140DaysStr = in140Days.toISOString().split('T')[0];
+
+                    App.State.clients = [
+                        {
+                            id: 'CLT-1',
+                            name: '陳冠宇',
+                            gender: '男',
+                            birthday: `1989-${curMonthStr}-18`,
+                            phone: '0912-345-678',
+                            region: '桃園市',
+                            address: '中壢區青埔路二段',
+                            occupation: '半導體製程工程師',
+                            occClass: '2',
+                            vehiclePlate: 'BGH-8821 (休旅車)',
+                            vehicleExpiry: in12DaysStr,
+                            policies: [
+                                {
+                                    id: 'POL-101',
+                                    name: '[富邦人壽] 全方位實支實付住院醫療附約',
+                                    premium: 18600,
+                                    date: `${curYear - 1}-${nextMonthStr}-15`,
+                                    rateType: 'natural',
+                                    payYears: 75,
+                                    fyc: 35,
+                                    ryc: 10,
+                                    rycYears: 5,
+                                    coverages: [
+                                        '住院病房費限額：3,000 元 / 日',
+                                        '住院醫療雜費限額：20 萬元 / 次',
+                                        '門診手術及雜費限額：10 萬元 / 次'
+                                    ]
+                                },
+                                {
+                                    id: 'POL-102',
+                                    name: '[新光產險] 自用小客車強制險 + 第三人 + 超額套裝',
+                                    premium: 11800,
+                                    date: in12DaysStr,
+                                    rateType: 'level',
+                                    payYears: 50,
+                                    fyc: 18,
+                                    ryc: 15,
+                                    rycYears: 30,
+                                    coverages: [
+                                        '強制汽車責任險：死殘 200 萬 / 醫療 20 萬',
+                                        '超額責任險（甲式）：每事故最高 1,000 萬元'
+                                    ]
+                                }
+                            ],
+                            logs: [
+                                { id: 'LOG-1', date: `${curYear}-${curMonthStr}-05`, type: '🔔 續保提醒', content: '已整理今年度車險續保建議方案，準備傳送 LINE 提醒。' }
+                            ]
+                        },
+                        {
+                            id: 'CLT-2',
+                            name: '林雅婷',
+                            gender: '女',
+                            birthday: '1993-04-22',
+                            phone: '0928-765-432',
+                            region: '台北市',
+                            address: '大安區敦化南路',
+                            occupation: '外商財務分析師',
+                            occClass: '1',
+                            vehiclePlate: 'MNE-559 (機車)',
+                            vehicleExpiry: in140DaysStr,
+                            policies: [
+                                {
+                                    id: 'POL-201',
+                                    name: '[全球人壽] 醫卡讚重大傷病一次金終身險',
+                                    premium: 34500,
+                                    date: `${curYear}-${curMonthStr}-10`,
+                                    rateType: 'level',
+                                    payYears: 20,
+                                    fyc: 50,
+                                    ryc: 10,
+                                    rycYears: 4,
+                                    coverages: [
+                                        '取得健保重大傷病卡一次給付：100 萬元',
+                                        '特定嚴重重大傷病額外增額：20 萬元'
+                                    ]
+                                },
+                                {
+                                    id: 'POL-202',
+                                    name: '[南山人壽] 美利人生美元利率變動型終身壽險',
+                                    premium: 96000,
+                                    date: `${curYear - 1}-10-01`,
+                                    rateType: 'level',
+                                    payYears: 6,
+                                    fyc: 28,
+                                    ryc: 6,
+                                    rycYears: 5,
+                                    coverages: [
+                                        '6年期滿逐年複利增值宣告利率回饋',
+                                        '身故保險金高倍數保障與資產傳承'
+                                    ]
+                                }
+                            ],
+                            logs: [
+                                { id: 'LOG-2', date: `${curYear}-10-15`, type: '📞 電話關懷', content: '確認美元保單自動扣款成功，客戶表示滿意。' }
+                            ]
+                        },
+                        {
+                            id: 'CLT-3',
+                            name: '張志豪',
+                            gender: '男',
+                            birthday: '1981-09-05',
+                            phone: '0933-112-233',
+                            region: '台中市',
+                            address: '西屯區台灣大道',
+                            occupation: '物流貨運駕駛',
+                            occClass: '4',
+                            vehiclePlate: 'KLL-3099 (自用小客車)',
+                            vehicleExpiry: past4DaysStr,
+                            policies: [
+                                {
+                                    id: 'POL-301',
+                                    name: '[國泰人壽] 新安心意外傷害專案（第4類費率）',
+                                    premium: 9450,
+                                    date: `${curYear - 2}-08-01`,
+                                    rateType: 'level',
+                                    payYears: 65,
+                                    fyc: 25,
+                                    ryc: 12,
+                                    rycYears: 10,
+                                    coverages: [
+                                        '意外身故及失能保險金：300 萬元',
+                                        '意外傷害醫療實支實付：10 萬元'
+                                    ]
+                                }
+                            ],
+                            logs: []
+                        },
+                        {
+                            id: 'CLT-4',
+                            name: '黃淑芬',
+                            gender: '女',
+                            birthday: `1976-${curMonthStr}-26`,
+                            phone: '0955-889-900',
+                            region: '高雄市',
+                            address: '左營區博愛二路',
+                            occupation: '國中專任教師',
+                            occClass: '1',
+                            vehiclePlate: 'AXR-7712 (轎車)',
+                            vehicleExpiry: in140DaysStr,
+                            policies: [
+                                {
+                                    id: 'POL-401',
+                                    name: '[富邦人壽] 全方位實支實付住院醫療附約',
+                                    premium: 24800,
+                                    date: `${curYear - 3}-04-01`,
+                                    rateType: 'natural',
+                                    payYears: 75,
+                                    fyc: 35,
+                                    ryc: 10,
+                                    rycYears: 5,
+                                    coverages: [
+                                        '住院病房費限額：3,000 元 / 日',
+                                        '住院醫療雜費限額：20 萬元 / 次'
+                                    ]
+                                }
+                            ],
+                            logs: []
+                        },
+                        {
+                            id: 'CLT-5',
+                            name: '吳宗翰',
+                            gender: '男',
+                            birthday: '1996-11-12',
+                            phone: '0978-221-445',
+                            region: '新北市',
+                            address: '板橋區文化路一段',
+                            occupation: '室內設計師',
+                            occClass: '2',
+                            vehiclePlate: 'RDC-1029 (重型機車)',
+                            vehicleExpiry: in12DaysStr,
+                            policies: [
+                                {
+                                    id: 'POL-501',
+                                    name: '[全球人壽] 醫卡讚重大傷病一次金終身險',
+                                    premium: 26800,
+                                    date: `${curYear}-${nextMonthStr}-05`,
+                                    rateType: 'level',
+                                    payYears: 20,
+                                    fyc: 50,
+                                    ryc: 10,
+                                    rycYears: 4,
+                                    coverages: [
+                                        '取得健保重大傷病卡一次給付：100 萬元'
+                                    ]
+                                }
+                            ],
+                            logs: []
+                        }
+                    ];
+                    this.saveAll();
+                }
+            },
+
+            // =================================================================
+            // 頂部三大分頁導覽切換
+            // =================================================================
+            Navigation: {
+                switchTab(tabName) {
+                    ['clients', 'catalog', 'commission'].forEach(t => {
+                        const viewEl = document.getElementById(`view-${t}`);
+                        const navBtn = document.getElementById(`navTab-${t}`);
+                        const mobBtn = document.getElementById(`mobileNavTab-${t}`);
+
+                        if (t === tabName) {
+                            viewEl.classList.remove('hidden');
+                            navBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-2 bg-white text-brand-600 shadow-xs';
+                            mobBtn.className = 'flex-1 py-2 rounded-lg text-xs font-semibold text-center bg-brand-50 text-brand-600 whitespace-nowrap';
+                        } else {
+                            viewEl.classList.add('hidden');
+                            navBtn.className = 'px-4 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition flex items-center gap-2 text-slate-600 hover:text-slate-900';
+                            mobBtn.className = 'flex-1 py-2 rounded-lg text-xs font-medium text-center text-slate-600 whitespace-nowrap';
+                        }
+                    });
+
+                    if (tabName === 'clients') App.ClientsView.render();
+                    if (tabName === 'catalog') App.CatalogView.render();
+                    if (tabName === 'commission') App.CommissionView.render();
+                    lucide.createIcons();
+                }
+            },
+
+            // =================================================================
+            // 分頁一：保戶總覽視圖
+            // =================================================================
+            ClientsView: {
+                resetFilters() {
+                    document.getElementById('filterSearch').value = '';
+                    document.getElementById('filterBirthday').value = '';
+                    document.getElementById('filterOccClass').value = '';
+                    document.getElementById('filterVehicle').value = '';
+                    document.getElementById('filterGender').value = '';
+                    document.getElementById('filterRegion').value = '';
+                    document.getElementById('filterOccKeyword').value = '';
+                    this.render();
+                },
+                render() {
+                    const search = document.getElementById('filterSearch').value.trim().toLowerCase();
+                    const bday = document.getElementById('filterBirthday').value;
+                    const occClass = document.getElementById('filterOccClass').value;
+                    const vehicle = document.getElementById('filterVehicle').value;
+                    const gender = document.getElementById('filterGender').value;
+                    const region = document.getElementById('filterRegion').value;
+                    const occKw = document.getElementById('filterOccKeyword').value.trim().toLowerCase();
+
+                    const filtered = App.State.clients.filter(c => {
+                        if (search) {
+                            const hay = `${c.name} ${c.phone} ${c.vehiclePlate} ${c.occupation} ${c.region} ${c.address}`.toLowerCase();
+                            if (!hay.includes(search)) return false;
+                        }
+                        if (bday) {
+                            if (bday === 'thisMonth') {
+                                if (!App.Utils.isBirthdayThisMonth(c.birthday)) return false;
+                            } else if (c.birthday) {
+                                const m = String(new Date(c.birthday).getMonth() + 1);
+                                if (m !== bday) return false;
+                            } else {
+                                return false;
+                            }
+                        }
+                        if (occClass && String(c.occClass) !== occClass) return false;
+                        if (gender && c.gender !== gender) return false;
+                        if (region && c.region !== region) return false;
+                        if (occKw && !(c.occupation || '').toLowerCase().includes(occKw)) return false;
+
+                        if (vehicle) {
+                            const days = App.Utils.getDaysUntil(c.vehicleExpiry);
+                            if (vehicle === 'expiring60' && (days === null || days > 60)) return false;
+                            if (vehicle === 'expired' && (days === null || days >= 0)) return false;
+                            if (vehicle === 'normal' && (days !== null && days <= 60)) return false;
+                        }
+                        return true;
+                    });
+
+                    document.getElementById('clientMatchCount').textContent = filtered.length;
+                    const grid = document.getElementById('clientsGrid');
+
+                    if (filtered.length === 0) {
+                        grid.innerHTML = `
+                            <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-2">
+                                <p class="text-base font-bold text-slate-700">找不到符合條件的保戶資料</p>
+                                <p class="text-xs text-slate-400">請嘗試放寬篩選條件，或點擊右上角「+ 新增保戶」建立資料。</p>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    grid.innerHTML = filtered.map(c => {
+                        const age = App.Utils.calculateAge(c.birthday);
+                        const isBday = App.Utils.isBirthdayThisMonth(c.birthday);
+                        const daysUntil = App.Utils.getDaysUntil(c.vehicleExpiry);
+                        const annualPrem = App.Utils.getClientCurrentAnnualPremium(c);
+
+                        let vehicleBadge = `<span class="text-xs font-medium px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 whitespace-nowrap">保障正常</span>`;
+                        if (daysUntil !== null) {
+                            if (daysUntil < 0) {
+                                vehicleBadge = `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-700 whitespace-nowrap">已過期 ${Math.abs(daysUntil)} 天</span>`;
+                            } else if (daysUntil <= 60) {
+                                vehicleBadge = `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-700 whitespace-nowrap">${daysUntil} 天後到期</span>`;
+                            }
+                        }
+
+                        return `
+                        <div onclick="App.ClientDetail.open('${c.id}')"
+                            class="bg-white rounded-2xl border border-slate-200 hover:border-brand-300 hover:shadow-md transition p-6 flex flex-col justify-between gap-5 cursor-pointer group">
+                            
+                            <!-- 上區塊：姓名、年齡、性別、職業等級 -->
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <h3 class="text-base font-bold text-slate-900 truncate group-hover:text-brand-600 transition">${App.Utils.escapeHTML(c.name)}</h3>
+                                        <span class="text-xs text-slate-500 whitespace-nowrap">${c.gender} ・ ${age} 歲</span>
+                                        ${isBday ? '<span class="text-xs bg-amber-50 text-amber-700 px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">🎂 壽星</span>' : ''}
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-1 truncate">${App.Utils.escapeHTML(c.occupation || '未填寫職業')}</p>
+                                </div>
+                                <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap shrink-0">
+                                    第 ${c.occClass || 1} 類
+                                </span>
+                            </div>
+
+                            <!-- 中區塊：地區、生日、車牌與到期狀態 -->
+                            <div class="space-y-2.5 text-xs text-slate-600 border-y border-slate-100 py-3.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-400 whitespace-nowrap">居住地區 / 生日</span>
+                                    <span class="font-medium text-slate-700 truncate">${App.Utils.escapeHTML(c.region || '-')} ・ ${c.birthday || '-'}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-400 whitespace-nowrap">汽機車保險</span>
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="font-medium text-slate-700 truncate">${App.Utils.escapeHTML(c.vehiclePlate || '無紀錄')}</span>
+                                        ${c.vehiclePlate ? vehicleBadge : ''}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 下區塊：當期應繳保費 + 快捷操作按鈕 -->
+                            <div class="flex items-center justify-between gap-2 pt-0.5">
+                                <div>
+                                    <span class="text-[11px] text-slate-400 block">當期應繳保費</span>
+                                    <span class="text-sm font-bold text-slate-900 whitespace-nowrap">NT$ ${annualPrem.toLocaleString()}</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button onclick="event.stopPropagation(); App.LineModal.openForClient('${c.id}')"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-[#06C755] text-emerald-700 hover:text-white transition whitespace-nowrap">
+                                        LINE 提醒
+                                    </button>
+                                    <button onclick="event.stopPropagation(); App.ClientDetail.open('${c.id}')"
+                                        class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-brand-600 text-slate-700 hover:text-white transition whitespace-nowrap">
+                                        查看檔案
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        `;
+                    }).join('');
+                }
+            },
+
+            // =================================================================
+            // 分頁二：商品套件庫視圖
+            // =================================================================
+            CatalogView: {
+                render() {
+                    const grid = document.getElementById('catalogGrid');
+                    const list = App.State.catalog;
+
+                    if (list.length === 0) {
+                        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-12 text-center text-sm text-slate-500">尚無商品套件，請點擊右上角「新增商品套件」。</div>`;
+                        return;
+                    }
+
+                    grid.innerHTML = list.map(item => `
+                        <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-5 shadow-2xs">
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-700 whitespace-nowrap">${App.Utils.escapeHTML(item.category)}</span>
+                                    <span class="text-xs text-slate-500 whitespace-nowrap">${App.Utils.escapeHTML(item.company)}</span>
+                                </div>
+                                <h3 class="text-base font-bold text-slate-900 leading-snug">${App.Utils.escapeHTML(item.name)}</h3>
+                                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                    <span class="bg-slate-100 px-2.5 py-0.5 rounded-md whitespace-nowrap">${item.rateType === 'natural' ? '自然費率' : '平準費率'}</span>
+                                    <span class="bg-slate-100 px-2.5 py-0.5 rounded-md whitespace-nowrap">${item.payYears} 年期</span>
+                                </div>
+
+                                <!-- 保障明細條列 -->
+                                <ul class="space-y-1.5 pt-2 border-t border-slate-100 text-xs text-slate-600">
+                                    ${(item.coverages || []).map(cov => `<li class="flex items-start gap-2"><span class="text-brand-500 font-bold">•</span><span>${App.Utils.escapeHTML(cov)}</span></li>`).join('')}
+                                </ul>
+                            </div>
+
+                            <div class="space-y-3 pt-3 border-t border-slate-100">
+                                <!-- 佣金資訊條 -->
+                                <div class="flex items-center justify-between bg-emerald-50/70 px-3.5 py-2 rounded-xl text-xs">
+                                    <span class="text-emerald-800 font-medium whitespace-nowrap">首佣 <strong class="font-bold">${item.fyc}%</strong> ・ 續佣 <strong class="font-bold">${item.ryc}%</strong> (${item.rycYears}年)</span>
+                                    <span class="font-bold text-slate-900 whitespace-nowrap">NT$ ${Number(item.premium).toLocaleString()}/年</span>
+                                </div>
+
+                                <div class="flex items-center justify-end gap-2">
+                                    <button onclick="App.CatalogView.openFormModal('${item.id}')"
+                                        class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition whitespace-nowrap">
+                                        編輯套件
+                                    </button>
+                                    <button onclick="App.CatalogView.deleteItem('${item.id}')"
+                                        class="px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition whitespace-nowrap">
+                                        刪除
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                },
+                openFormModal(editId = null) {
+                    const form = document.getElementById('catalogForm');
+                    form.reset();
+                    document.getElementById('catId').value = '';
+                    document.getElementById('catalogFormTitle').textContent = '新增商品套件';
+
+                    if (editId) {
+                        const item = App.State.catalog.find(c => c.id === editId);
+                        if (item) {
+                            document.getElementById('catalogFormTitle').textContent = '編輯商品套件';
+                            document.getElementById('catId').value = item.id;
+                            document.getElementById('catName').value = item.name;
+                            document.getElementById('catCompany').value = item.company;
+                            document.getElementById('catCategory').value = item.category;
+                            document.getElementById('catRateType').value = item.rateType || 'level';
+                            document.getElementById('catPayYears').value = item.payYears || 20;
+                            document.getElementById('catPremium').value = item.premium;
+                            document.getElementById('catFyc').value = item.fyc ?? 35;
+                            document.getElementById('catRyc').value = item.ryc ?? 10;
+                            document.getElementById('catRycYears').value = item.rycYears ?? 4;
+                            document.getElementById('catCoverages').value = (item.coverages || []).join('\n');
+                        }
+                    }
+                    document.getElementById('catalogFormModal').classList.remove('hidden');
+                    lucide.createIcons();
+                },
+                closeFormModal() {
+                    document.getElementById('catalogFormModal').classList.add('hidden');
+                },
+                handleSubmit(e) {
+                    e.preventDefault();
+                    const id = document.getElementById('catId').value;
+                    const coverages = document.getElementById('catCoverages').value
+                        .split('\n')
+                        .map(s => s.trim())
+                        .filter(Boolean);
+
+                    const payload = {
+                        id: id || App.Utils.generateId('CAT'),
+                        name: document.getElementById('catName').value.trim(),
+                        company: document.getElementById('catCompany').value.trim(),
+                        category: document.getElementById('catCategory').value,
+                        rateType: document.getElementById('catRateType').value,
+                        payYears: Number(document.getElementById('catPayYears').value) || 20,
+                        premium: Number(document.getElementById('catPremium').value) || 0,
+                        fyc: Number(document.getElementById('catFyc').value) || 0,
+                        ryc: Number(document.getElementById('catRyc').value) || 0,
+                        rycYears: Number(document.getElementById('catRycYears').value) || 0,
+                        coverages
+                    };
+
+                    if (id) {
+                        const idx = App.State.catalog.findIndex(c => c.id === id);
+                        if (idx !== -1) App.State.catalog[idx] = payload;
+                        App.Utils.showToast('已更新商品套件');
+                    } else {
+                        App.State.catalog.unshift(payload);
+                        App.Utils.showToast('已新增商品套件');
+                    }
+                    App.Store.saveAll();
+                    this.closeFormModal();
+                    this.render();
+                },
+                deleteItem(id) {
+                    App.State.catalog = App.State.catalog.filter(c => c.id !== id);
+                    App.Store.saveAll();
+                    this.render();
+                    App.Utils.showToast('已移除商品套件');
+                }
+            },
+
+            // =================================================================
+            // 分頁三：預計所得中心視圖
+            // =================================================================
+            CommissionView: {
+                _buckets: [],
+                setPeriod(period) {
+                    App.State.commPeriod = period;
+                    App.State.selectedCommBucket = null;
+                    ['12m', '5y', '10y'].forEach(p => {
+                        const btn = document.getElementById(`commPeriod-${p}`);
+                        btn.className = p === period
+                            ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-brand-600 shadow-2xs whitespace-nowrap transition'
+                            : 'px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap transition';
+                    });
+                    this.render();
+                },
+                selectBucket(key) {
+                    App.State.selectedCommBucket = key;
+                    this.renderTable();
+                },
+                computeBuckets(period) {
+                    const now = new Date();
+                    const curYear = now.getFullYear();
+                    const curMonth = now.getMonth() + 1;
+                    const buckets = [];
+
+                    if (period === '12m') {
+                        for (let i = 0; i < 12; i++) {
+                            const d = new Date(curYear, curMonth - 1 + i, 1);
+                            const y = d.getFullYear();
+                            const m = d.getMonth() + 1;
+                            buckets.push({
+                                key: `${y}-${String(m).padStart(2, '0')}`,
+                                label: `${y}/${String(m).padStart(2, '0')}`,
+                                shortLabel: `${m}月`,
+                                year: y,
+                                month: m,
+                                fyc: 0,
+                                ryc: 0,
+                                items: []
+                            });
+                        }
+                    } else {
+                        const span = period === '5y' ? 5 : 10;
+                        for (let i = 0; i < span; i++) {
+                            const y = curYear + i;
+                            buckets.push({
+                                key: `${y}`,
+                                label: `${y} 年度`,
+                                shortLabel: `${y}年`,
+                                year: y,
+                                month: null,
+                                fyc: 0,
+                                ryc: 0,
+                                items: []
+                            });
+                        }
+                    }
+
+                    App.State.clients.forEach(client => {
+                        (client.policies || []).forEach(pol => {
+                            const startDate = pol.date ? new Date(pol.date) : new Date(curYear, curMonth - 1, 1);
+                            const startYear = startDate.getFullYear();
+                            const billingMonth = startDate.getMonth() + 1;
+                            const payYears = Number(pol.payYears) || 20;
+                            const fycRate = Number(pol.fyc) || 0;
+                            const rycRate = Number(pol.ryc) || 0;
+                            const rycYears = Number(pol.rycYears) || 0;
+
+                            buckets.forEach(b => {
+                                if (period === '12m' && b.month !== billingMonth) return;
+                                const polYearNum = b.year - startYear + 1;
+                                if (polYearNum < 1 || polYearNum > payYears) return;
+
+                                const prem = App.Utils.getPolicyPremiumForYear(pol, b.year, client.birthday);
+                                if (prem <= 0) return;
+
+                                let rate = 0;
+                                let isFirst = false;
+                                if (polYearNum === 1) {
+                                    rate = fycRate;
+                                    isFirst = true;
+                                } else if (polYearNum >= 2 && polYearNum <= 1 + rycYears) {
+                                    rate = rycRate;
+                                }
+                                if (rate <= 0) return;
+
+                                const comm = Math.round(prem * (rate / 100));
+                                if (isFirst) b.fyc += comm;
+                                else b.ryc += comm;
+
+                                b.items.push({
+                                    timeLabel: period === '12m' ? `${b.year}/${String(billingMonth).padStart(2, '0')}` : `${b.year}年 (${billingMonth}月)`,
+                                    clientId: client.id,
+                                    clientName: client.name,
+                                    policyName: pol.name,
+                                    isFirst,
+                                    polYearNum,
+                                    premium: prem,
+                                    rate,
+                                    commission: comm
+                                });
+                            });
+                        });
+                    });
+
+                    return buckets;
+                },
+                render() {
+                    // 更新頂部 3 張固定關鍵指標卡
+                    const b12m = this.computeBuckets('12m');
+                    const b5y = this.computeBuckets('5y');
+
+                    const thisM = b12m[0] || { fyc: 0, ryc: 0 };
+                    document.getElementById('kpiCommThisMonth').textContent = `NT$ ${(thisM.fyc + thisM.ryc).toLocaleString()}`;
+                    document.getElementById('kpiCommThisMonthSub').textContent = `首佣 NT$ ${thisM.fyc.toLocaleString()} ・ 續佣 NT$ ${thisM.ryc.toLocaleString()}`;
+
+                    const fyc12 = b12m.reduce((s, b) => s + b.fyc, 0);
+                    const ryc12 = b12m.reduce((s, b) => s + b.ryc, 0);
+                    document.getElementById('kpiComm12m').textContent = `NT$ ${(fyc12 + ryc12).toLocaleString()}`;
+                    document.getElementById('kpiComm12mSub').textContent = `首佣 NT$ ${fyc12.toLocaleString()} ・ 續佣 NT$ ${ryc12.toLocaleString()}`;
+
+                    const fyc5y = b5y.reduce((s, b) => s + b.fyc, 0);
+                    const ryc5y = b5y.reduce((s, b) => s + b.ryc, 0);
+                    document.getElementById('kpiComm5y').textContent = `NT$ ${(fyc5y + ryc5y).toLocaleString()}`;
+                    document.getElementById('kpiComm5ySub').textContent = `首佣 NT$ ${fyc5y.toLocaleString()} ・ 續佣 NT$ ${ryc5y.toLocaleString()}`;
+
+                    // 繪製當前選擇時間維度的 SVG 堆疊柱狀圖
+                    const buckets = this.computeBuckets(App.State.commPeriod);
+                    this._buckets = buckets;
+                    const maxVal = Math.max(...buckets.map(b => b.fyc + b.ryc), 10000);
+                    const svgW = Math.max(680, buckets.length * 64);
+                    const svgH = 230;
+                    const padL = 56, padB = 34, padT = 20;
+                    const plotH = svgH - padB - padT;
+                    const plotW = svgW - padL - 20;
+                    const barW = Math.min(34, Math.floor((plotW / buckets.length) * 0.55));
+
+                    let gridLines = '';
+                    for (let i = 0; i <= 4; i++) {
+                        const v = Math.round((maxVal / 4) * i);
+                        const y = padT + plotH - (i / 4) * plotH;
+                        gridLines += `
+                            <line x1="${padL}" y1="${y}" x2="${svgW - 10}" y2="${y}" stroke="#f1f5f9" stroke-width="1"/>
+                            <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#94a3b8">${Math.round(v / 1000)}k</text>
+                        `;
+                    }
+
+                    let bars = '';
+                    buckets.forEach((b, idx) => {
+                        const cx = padL + (idx + 0.5) * (plotW / buckets.length);
+                        const x = cx - barW / 2;
+                        const rycH = (b.ryc / maxVal) * plotH;
+                        const fycH = (b.fyc / maxVal) * plotH;
+                        const yRyc = padT + plotH - rycH;
+                        const yFyc = yRyc - fycH;
+                        const total = b.fyc + b.ryc;
+
+                        bars += `
+                            <g class="cursor-pointer" onclick="App.CommissionView.selectBucket('${b.key}')">
+                                <rect x="${x - 6}" y="${padT}" width="${barW + 12}" height="${plotH}" fill="transparent"></rect>
+                                <rect x="${x}" y="${yRyc}" width="${barW}" height="${rycH}" fill="#10b981" rx="3"></rect>
+                                <rect x="${x}" y="${yFyc}" width="${barW}" height="${fycH}" fill="#2563eb" rx="3"></rect>
+                                <text x="${cx}" y="${Math.max(14, yFyc - 6)}" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">${total > 0 ? Math.round(total / 1000) + 'k' : ''}</text>
+                                <text x="${cx}" y="${svgH - 12}" text-anchor="middle" font-size="11" font-weight="500" fill="#64748b">${b.shortLabel}</text>
+                                <title>${b.label}\n首年佣金 (FYC)：NT$ ${b.fyc.toLocaleString()}\n續年佣金 (RYC)：NT$ ${b.ryc.toLocaleString()}\n合計：NT$ ${total.toLocaleString()}</title>
+                            </g>
+                        `;
+                    });
+
+                    document.getElementById('commissionSvgContainer').innerHTML = `
+                        <svg width="100%" viewBox="0 0 ${svgW} ${svgH}" class="min-w-[640px]">
+                            ${gridLines}
+                            ${bars}
+                        </svg>
+                    `;
+
+                    this.renderTable();
+                },
+                renderTable() {
+                    const selectedKey = App.State.selectedCommBucket;
+                    let rows = [];
+                    this._buckets.forEach(b => {
+                        if (!selectedKey || b.key === selectedKey) {
+                            rows = rows.concat(b.items);
+                        }
+                    });
+
+                    const clearBtn = document.getElementById('commClearFilterBtn');
+                    if (selectedKey) {
+                        const target = this._buckets.find(b => b.key === selectedKey);
+                        document.getElementById('commTableTitle').textContent = `【${target ? target.label : selectedKey}】預計進帳明細`;
+                        clearBtn.classList.remove('hidden');
+                    } else {
+                        document.getElementById('commTableTitle').textContent = '全部預測期間預計進帳明細';
+                        clearBtn.classList.add('hidden');
+                    }
+
+                    document.getElementById('commTableCount').textContent = `${rows.length} 筆`;
+                    const tbody = document.getElementById('commTableBody');
+
+                    if (rows.length === 0) {
+                        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">此時間點尚無預計進帳紀錄</td></tr>`;
+                        return;
+                    }
+
+                    tbody.innerHTML = rows.map(r => `
+                        <tr class="hover:bg-slate-50/80 transition">
+                            <td class="py-3.5 px-6 font-medium text-slate-700 whitespace-nowrap">${r.timeLabel}</td>
+                            <td class="py-3.5 px-6 font-semibold text-brand-600 cursor-pointer hover:underline whitespace-nowrap" onclick="App.ClientDetail.open('${r.clientId}')">${App.Utils.escapeHTML(r.clientName)}</td>
+                            <td class="py-3.5 px-6 text-slate-800">${App.Utils.escapeHTML(r.policyName)}</td>
+                            <td class="py-3.5 px-6 whitespace-nowrap">
+                                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-md ${r.isFirst ? 'bg-brand-50 text-brand-700' : 'bg-emerald-50 text-emerald-700'}">
+                                    ${r.isFirst ? '首年佣金 FYC' : `第${r.polYearNum}年續佣 RYC`}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-6 text-right text-slate-600 whitespace-nowrap">NT$ ${r.premium.toLocaleString()}</td>
+                            <td class="py-3.5 px-6 text-right font-medium text-slate-700 whitespace-nowrap">${r.rate}%</td>
+                            <td class="py-3.5 px-6 text-right font-bold text-emerald-600 whitespace-nowrap">NT$ ${r.commission.toLocaleString()}</td>
+                        </tr>
+                    `).join('');
+                }
+            },
+
+            // =================================================================
+            // 第一層：獨立保戶專屬視窗
+            // =================================================================
+            ClientDetail: {
+                open(clientId) {
+                    App.State.activeClientId = clientId;
+                    this.switchInnerTab('policies');
+                    this.render();
+                    document.getElementById('clientDetailModal').classList.remove('hidden');
+                    lucide.createIcons();
+                },
+                close() {
+                    document.getElementById('clientDetailModal').classList.add('hidden');
+                    App.ClientsView.render();
+                },
+                switchInnerTab(tab) {
+                    const isPol = tab === 'policies';
+                    document.getElementById('detailInner-policies').classList.toggle('hidden', !isPol);
+                    document.getElementById('detailInner-logs').classList.toggle('hidden', isPol);
+
+                    document.getElementById('detailTabBtn-policies').className = isPol
+                        ? 'pb-3 text-sm font-bold text-brand-600 border-b-2 border-brand-600 whitespace-nowrap transition'
+                        : 'pb-3 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent whitespace-nowrap transition';
+
+                    document.getElementById('detailTabBtn-logs').className = !isPol
+                        ? 'pb-3 text-sm font-bold text-brand-600 border-b-2 border-brand-600 whitespace-nowrap transition'
+                        : 'pb-3 text-sm font-medium text-slate-500 hover:text-slate-800 border-b-2 border-transparent whitespace-nowrap transition';
+                },
+                render() {
+                    const c = App.State.clients.find(item => item.id === App.State.activeClientId);
+                    if (!c) return;
+
+                    document.getElementById('detailAvatar').textContent = c.name ? c.name.charAt(0) : '客';
+                    document.getElementById('detailName').textContent = c.name;
+                    document.getElementById('detailOccBadge').textContent = `第 ${c.occClass || 1} 類`;
+                    document.getElementById('detailBirthdayBadge').classList.toggle('hidden', !App.Utils.isBirthdayThisMonth(c.birthday));
+
+                    const age = App.Utils.calculateAge(c.birthday);
+                    document.getElementById('detailSubInfo').textContent = `${c.gender} ・ ${age} 歲 ・ ${c.occupation || '未填職業'} ・ ${c.region || ''}`;
+                    document.getElementById('detailPhoneBirth').textContent = `${c.phone || '無電話'} / ${c.birthday || '未填生日'}`;
+                    document.getElementById('detailAddress').textContent = `${c.region || ''}${c.address || '未填詳細地址'}`;
+                    document.getElementById('detailVehicle').textContent = c.vehiclePlate ? `${c.vehiclePlate} (到期：${c.vehicleExpiry || '未填'})` : '無車輛投保紀錄';
+
+                    // 當年度保費統計
+                    const annualTotal = App.Utils.getClientCurrentAnnualPremium(c);
+                    document.getElementById('detailCurrentAnnualPremium').textContent = `NT$ ${annualTotal.toLocaleString()}`;
+                    document.getElementById('detailMonthlyRef').textContent = `NT$ ${Math.round(annualTotal * 0.088).toLocaleString()}`;
+
+                    // 更新商品套件下拉選單
+                    const dropdown = document.getElementById('applyCatalogDropdown');
+                    dropdown.innerHTML = `<option value="">-- 選擇商品套件自動帶入 --</option>` +
+                        App.State.catalog.map(cat => `<option value="${cat.id}">[${App.Utils.escapeHTML(cat.company)}] ${App.Utils.escapeHTML(cat.name)} (NT$ ${Number(cat.premium).toLocaleString()})</option>`).join('');
+
+                    // 渲染保單列表
+                    const policies = c.policies || [];
+                    document.getElementById('detailPolicyCount').textContent = policies.length;
+                    const curYear = new Date().getFullYear();
+
+                    const polListEl = document.getElementById('detailPoliciesList');
+                    if (policies.length === 0) {
+                        polListEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">此保戶尚未建立保單，可從上方選擇商品套件一鍵套入。</div>`;
+                    } else {
+                        polListEl.innerHTML = policies.map(p => {
+                            const curPrem = App.Utils.getPolicyPremiumForYear(p, curYear, c.birthday);
+                            return `
+                            <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h4 class="font-bold text-slate-900 text-sm">${App.Utils.escapeHTML(p.name)}</h4>
+                                            <span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 whitespace-nowrap">${p.rateType === 'natural' ? '自然費率' : '平準費率'} ・ ${p.payYears || 20}年期</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500 mt-1">生效日：${p.date || '-'} ・ 佣金率：首年 ${p.fyc ?? 0}% / 續年 ${p.ryc ?? 0}%</p>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <div class="text-right">
+                                            <span class="text-[11px] text-slate-400 block">本年度保費</span>
+                                            <span class="text-sm font-bold text-brand-600 whitespace-nowrap">NT$ ${curPrem.toLocaleString()}</span>
+                                        </div>
+                                        <button onclick="App.ClientDetail.deletePolicy('${p.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition" title="移除保單">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                ${(p.coverages && p.coverages.length > 0) ? `
+                                    <ul class="pt-2.5 border-t border-slate-100 space-y-1 text-xs text-slate-600">
+                                        ${p.coverages.map(cov => `<li class="flex items-start gap-2"><span class="text-emerald-500 font-bold">✓</span><span>${App.Utils.escapeHTML(cov)}</span></li>`).join('')}
+                                    </ul>
+                                ` : ''}
+                            </div>
+                            `;
+                        }).join('');
+                    }
+
+                    // 渲染服務追蹤紀錄
+                    const logs = c.logs || [];
+                    document.getElementById('detailLogCount').textContent = logs.length;
+                    const logsEl = document.getElementById('detailLogsList');
+                    if (logs.length === 0) {
+                        logsEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">尚無服務追蹤紀錄。</div>`;
+                    } else {
+                        logsEl.innerHTML = logs.map(l => `
+                            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/70 flex items-start justify-between gap-3 text-xs">
+                                <div>
+                                    <div class="flex items-center gap-2 font-semibold text-slate-700">
+                                        <span>${App.Utils.escapeHTML(l.type)}</span>
+                                        <span class="text-slate-400 font-normal">${l.date}</span>
+                                    </div>
+                                    <p class="text-slate-600 mt-1 leading-relaxed">${App.Utils.escapeHTML(l.content)}</p>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                    lucide.createIcons();
+                },
+                applyCatalogTemplate() {
+                    const catId = document.getElementById('applyCatalogDropdown').value;
+                    if (!catId) return;
+                    const item = App.State.catalog.find(c => c.id === catId);
+                    if (!item) return;
+
+                    document.getElementById('newPolName').value = `[${item.company}] ${item.name}`;
+                    document.getElementById('newPolPremium').value = item.premium;
+                    document.getElementById('newPolRateType').value = item.rateType || 'level';
+                    document.getElementById('newPolPayYears').value = item.payYears || 20;
+                    document.getElementById('newPolFyc').value = item.fyc ?? 35;
+                    document.getElementById('newPolRyc').value = item.ryc ?? 10;
+                    document.getElementById('newPolRycYears').value = item.rycYears ?? 4;
+                    if (!document.getElementById('newPolDate').value) {
+                        document.getElementById('newPolDate').value = new Date().toISOString().split('T')[0];
+                    }
+                    document.getElementById('newPolCoverages').value = (item.coverages || []).join('\n');
+                    App.Utils.showToast(`已套用「${item.name}」保障明細`, 'info');
+                },
+                handleAddPolicy(e) {
+                    e.preventDefault();
+                    const c = App.State.clients.find(item => item.id === App.State.activeClientId);
+                    if (!c) return;
+
+                    const coverages = document.getElementById('newPolCoverages').value
+                        .split('\n').map(s => s.trim()).filter(Boolean);
+
+                    c.policies = c.policies || [];
+                    c.policies.push({
+                        id: App.Utils.generateId('POL'),
+                        name: document.getElementById('newPolName').value.trim(),
+                        premium: Number(document.getElementById('newPolPremium').value) || 0,
+                        date: document.getElementById('newPolDate').value,
+                        rateType: document.getElementById('newPolRateType').value,
+                        payYears: Number(document.getElementById('newPolPayYears').value) || 20,
+                        fyc: Number(document.getElementById('newPolFyc').value) || 0,
+                        ryc: Number(document.getElementById('newPolRyc').value) || 0,
+                        rycYears: Number(document.getElementById('newPolRycYears').value) || 0,
+                        coverages
+                    });
+
+                    App.Store.saveAll();
+                    document.getElementById('addPolicyForm').reset();
+                    document.getElementById('applyCatalogDropdown').value = '';
+                    this.render();
+                    App.Utils.showToast('已成功加入保單至保戶檔案');
+                },
+                deletePolicy(polId) {
+                    const c = App.State.clients.find(item => item.id === App.State.activeClientId);
+                    if (!c) return;
+                    c.policies = (c.policies || []).filter(p => p.id !== polId);
+                    App.Store.saveAll();
+                    this.render();
+                    App.Utils.showToast('已移除保單');
+                },
+                handleAddLog(e) {
+                    e.preventDefault();
+                    const c = App.State.clients.find(item => item.id === App.State.activeClientId);
+                    if (!c) return;
+                    c.logs = c.logs || [];
+                    c.logs.unshift({
+                        id: App.Utils.generateId('LOG'),
+                        date: new Date().toISOString().split('T')[0],
+                        type: document.getElementById('newLogType').value,
+                        content: document.getElementById('newLogContent').value.trim()
+                    });
+                    App.Store.saveAll();
+                    document.getElementById('newLogContent').value = '';
+                    this.render();
+                    App.Utils.showToast('已新增服務追蹤紀錄');
+                }
+            },
+
+            // =================================================================
+            // 第二層：未來保費成長曲線專屬視窗
+            // =================================================================
+            CurveModal: {
+                open() {
+                    this.render();
+                    document.getElementById('curveModal').classList.remove('hidden');
+                    lucide.createIcons();
+                },
+                close() {
+                    document.getElementById('curveModal').classList.add('hidden');
+                },
+                setHorizon(years) {
+                    App.State.curveHorizon = years;
+                    [10, 20, 30].forEach(y => {
+                        const btn = document.getElementById(`curveHorizon-${y}`);
+                        btn.className = y === years
+                            ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-brand-600 shadow-2xs whitespace-nowrap transition'
+                            : 'px-3 py-1 rounded-lg text-xs font-medium text-slate-600 whitespace-nowrap transition';
+                    });
+                    this.render();
+                },
+                render() {
+                    const c = App.State.clients.find(item => item.id === App.State.activeClientId);
+                    if (!c) return;
+
+                    const horizon = App.State.curveHorizon;
+                    const curYear = new Date().getFullYear();
+                    const curAge = App.Utils.calculateAge(c.birthday);
+                    document.getElementById('curveModalTitle').textContent = `${c.name} — 未來 ${horizon} 年保費成長曲線`;
+
+                    const rows = [];
+                    for (let i = 0; i < horizon; i++) {
+                        const year = curYear + i;
+                        const age = typeof curAge === 'number' ? curAge + i : '-';
+                        let levelSum = 0;
+                        let natSum = 0;
+
+                        (c.policies || []).forEach(p => {
+                            const amt = App.Utils.getPolicyPremiumForYear(p, year, c.birthday);
+                            if (p.rateType === 'natural') natSum += amt;
+                            else levelSum += amt;
+                        });
+
+                        const total = levelSum + natSum;
+                        const prevTotal = i > 0 ? rows[i - 1].total : total;
+                        rows.push({
+                            year,
+                            age,
+                            levelSum,
+                            natSum,
+                            total,
+                            diff: i === 0 ? 0 : total - prevTotal
+                        });
+                    }
+
+                    // 繪製 SVG 平滑折線與堆疊柱狀複合圖
+                    const maxVal = Math.max(...rows.map(r => r.total), 10000);
+                    const svgW = Math.max(660, horizon * 34);
+                    const svgH = 230;
+                    const padL = 56, padB = 36, padT = 20;
+                    const plotH = svgH - padB - padT;
+                    const plotW = svgW - padL - 20;
+                    const barW = Math.min(20, Math.floor((plotW / horizon) * 0.55));
+
+                    let yTicks = '';
+                    for (let step = 0; step <= 4; step++) {
+                        const v = Math.round((maxVal / 4) * step);
+                        const y = padT + plotH - (step / 4) * plotH;
+                        yTicks += `
+                            <line x1="${padL}" y1="${y}" x2="${svgW - 10}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                            <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10" fill="#64748b">${Math.round(v / 1000)}k</text>
+                        `;
+                    }
+
+                    let bars = '';
+                    const linePts = [];
+                    rows.forEach((r, idx) => {
+                        const cx = padL + (idx + 0.5) * (plotW / horizon);
+                        const x = cx - barW / 2;
+                        const lvlH = (r.levelSum / maxVal) * plotH;
+                        const natH = (r.natSum / maxVal) * plotH;
+                        const yLvl = padT + plotH - lvlH;
+                        const yNat = yLvl - natH;
+                        linePts.push(`${cx},${yNat}`);
+
+                        bars += `
+                            <g>
+                                <rect x="${x}" y="${yLvl}" width="${barW}" height="${lvlH}" fill="#3b82f6" rx="2"></rect>
+                                <rect x="${x}" y="${yNat}" width="${barW}" height="${natH}" fill="#fbbf24" rx="2"></rect>
+                                <text x="${cx}" y="${svgH - 18}" text-anchor="middle" font-size="10" fill="#475569">${String(r.year).slice(2)}年</text>
+                                <text x="${cx}" y="${svgH - 6}" text-anchor="middle" font-size="9" fill="#94a3b8">${r.age}歲</text>
+                                <title>${r.year}年 (${r.age}歲)\n平準保費：NT$ ${r.levelSum.toLocaleString()}\n自然費率：NT$ ${r.natSum.toLocaleString()}\n總應繳：NT$ ${r.total.toLocaleString()}</title>
+                            </g>
+                        `;
+                    });
+
+                    document.getElementById('curveSvgContainer').innerHTML = `
+                        <svg width="100%" viewBox="0 0 ${svgW} ${svgH}" class="min-w-[620px]">
+                            ${yTicks}
+                            ${bars}
+                            <polyline fill="none" stroke="#1e3a8a" stroke-width="2.2" points="${linePts.join(' ')}" />
+                            ${linePts.map(pt => {
+                                const [cx, cy] = pt.split(',');
+                                return `<circle cx="${cx}" cy="${cy}" r="3" fill="#1e3a8a" stroke="#ffffff" stroke-width="1.5"/>`;
+                            }).join('')}
+                        </svg>
+                    `;
+
+                    // 渲染逐年明細表
+                    document.getElementById('curveTableBody').innerHTML = rows.map((r, idx) => {
+                        let diffBadge = '<span class="text-slate-400">—</span>';
+                        if (idx > 0 && r.diff > 0) diffBadge = `<span class="text-amber-600 font-semibold">+NT$ ${r.diff.toLocaleString()}</span>`;
+                        if (idx > 0 && r.diff < 0) diffBadge = `<span class="text-emerald-600 font-semibold">-NT$ ${Math.abs(r.diff).toLocaleString()}</span>`;
+
+                        return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 px-5 font-semibold text-slate-800 whitespace-nowrap">${r.year} 年</td>
+                            <td class="py-3 px-5 text-slate-600 whitespace-nowrap">${r.age} 歲</td>
+                            <td class="py-3 px-5 text-right font-bold text-slate-900 whitespace-nowrap">NT$ ${r.total.toLocaleString()}</td>
+                            <td class="py-3 px-5 text-right whitespace-nowrap">${diffBadge}</td>
+                        </tr>
+                        `;
+                    }).join('');
+                }
+            },
+
+            // =================================================================
+            // 新增 / 編輯保戶表單
+            // =================================================================
+            ClientForm: {
+                openCreate() {
+                    document.getElementById('clientForm').reset();
+                    document.getElementById('cfId').value = '';
+                    document.getElementById('clientFormModalTitle').textContent = '新增保戶基本資料';
+                    document.getElementById('clientFormModal').classList.remove('hidden');
+                    lucide.createIcons();
+                },
+                openEditFromActive() {
+                    const c = App.State.clients.find(item => item.id === App.State.activeClientId);
+                    if (!c) return;
+                    document.getElementById('clientFormModalTitle').textContent = '編輯保戶基本資料';
+                    document.getElementById('cfId').value = c.id;
+                    document.getElementById('cfName').value = c.name || '';
+                    document.getElementById('cfGender').value = c.gender || '男';
+                    document.getElementById('cfBirthday').value = c.birthday || '';
+                    document.getElementById('cfPhone').value = c.phone || '';
+                    document.getElementById('cfOccupation').value = c.occupation || '';
+                    document.getElementById('cfOccClass').value = c.occClass || '1';
+                    document.getElementById('cfRegion').value = c.region || '台北市';
+                    document.getElementById('cfAddress').value = c.address || '';
+                    document.getElementById('cfVehiclePlate').value = c.vehiclePlate || '';
+                    document.getElementById('cfVehicleExpiry').value = c.vehicleExpiry || '';
+                    document.getElementById('clientFormModal').classList.remove('hidden');
+                    lucide.createIcons();
+                },
+                close() {
+                    document.getElementById('clientFormModal').classList.add('hidden');
+                },
+                handleSubmit(e) {
+                    e.preventDefault();
+                    const id = document.getElementById('cfId').value;
+                    const data = {
+                        name: document.getElementById('cfName').value.trim(),
+                        gender: document.getElementById('cfGender').value,
+                        birthday: document.getElementById('cfBirthday').value,
+                        phone: document.getElementById('cfPhone').value.trim(),
+                        occupation: document.getElementById('cfOccupation').value.trim(),
+                        occClass: document.getElementById('cfOccClass').value,
+                        region: document.getElementById('cfRegion').value,
+                        address: document.getElementById('cfAddress').value.trim(),
+                        vehiclePlate: document.getElementById('cfVehiclePlate').value.trim(),
+                        vehicleExpiry: document.getElementById('cfVehicleExpiry').value
+                    };
+
+                    if (id) {
+                        const idx = App.State.clients.findIndex(c => c.id === id);
+                        if (idx !== -1) {
+                            App.State.clients[idx] = { ...App.State.clients[idx], ...data };
+                        }
+                        App.Utils.showToast('已更新保戶資料');
+                        App.ClientDetail.render();
+                    } else {
+                        App.State.clients.unshift({
+                            id: App.Utils.generateId('CLT'),
+                            ...data,
+                            policies: [],
+                            logs: []
+                        });
+                        App.Utils.showToast('已成功建立新保戶檔案');
+                    }
+
+                    App.Store.saveAll();
+                    this.close();
+                    App.ClientsView.render();
+                }
+            },
+
+            // =================================================================
+            // 一鍵產生 LINE 提醒視窗
+            // =================================================================
+            LineModal: {
+                openForClient(clientId) {
+                    App.State.lineTargetClientId = clientId;
+                    document.getElementById('lineScenario').value = 'auto';
+                    this.generateText();
+                    document.getElementById('lineModal').classList.remove('hidden');
+                    lucide.createIcons();
+                },
+                openFromActiveClient() {
+                    if (App.State.activeClientId) {
+                        this.openForClient(App.State.activeClientId);
+                    }
+                },
+                close() {
+                    document.getElementById('lineModal').classList.add('hidden');
+                },
+                generateText() {
+                    const c = App.State.clients.find(item => item.id === App.State.lineTargetClientId);
+                    if (!c) return;
+
+                    let scenario = document.getElementById('lineScenario').value;
+                    const tone = document.getElementById('lineTone').value;
+                    const title = c.gender === '女' ? '小姐' : '先生';
+                    const surname = c.name ? c.name.charAt(0) : '';
+                    const sig = App.State.settings.signature || '您的專屬保險顧問 敬上';
+
+                    if (scenario === 'auto') {
+                        const days = App.Utils.getDaysUntil(c.vehicleExpiry);
+                        if (days !== null && days <= 60) scenario = 'vehicle';
+                        else if (App.Utils.isBirthdayThisMonth(c.birthday)) scenario = 'birthday';
+                        else scenario = 'checkup';
+                    }
+
+                    let msg = '';
+                    if (scenario === 'birthday') {
+                        msg = tone === 'warm'
+                            ? `${surname}${title} 生日快樂！🎂🎉\n\n在這個特別的日子裡，祝福您身體健康、事事順心，每天都充滿好心情！\n謝謝您一直以來的信任與支持，如果有任何保單問題或需要協助的地方，隨時傳訊息給我喔！💐\n\n${sig}`
+                            : `${c.name} ${title}您好：\n\n欣逢您的生辰，謹致上最誠摯的祝福，祝您生日快樂、闔家平安順心。\n若有任何保障規劃或保單服務需求，歡迎隨時與我聯繫。\n\n${sig}`;
+                    } else if (scenario === 'vehicle') {
+                        const plate = c.vehiclePlate || '您的愛車';
+                        const exp = c.vehicleExpiry || '近期';
+                        msg = tone === 'warm'
+                            ? `${surname}${title}您好 👋\n溫馨提醒您，${plate} 的汽機車保險將於【${exp}】到期囉！\n\n為避免保障出現空窗期，我已經先幫您整理好今年的續保建議方案與保費試算。\n方便的話這兩天傳報價單給您參考嗎？祝您行車平安！🚗✨\n\n${sig}`
+                            : `${c.name} ${title}您好：\n\n提醒您，${plate} 之汽機車保險將於 ${exp} 到期。為確保您的行車保障不中斷，我已為您備妥最新年度續保試算方案，方便時請告知，我將立即為您說明。\n\n${sig}`;
+                    } else {
+                        const prem = App.Utils.getClientCurrentAnnualPremium(c);
+                        msg = tone === 'warm'
+                            ? `${surname}${title}您好 😊\n最近生活與工作都還順心嗎？\n\n幫您檢視了一下目前的保障配置（目前年度保障規劃約 NT$ ${prem.toLocaleString()}），想跟您約個時間做一次簡單的年度保單健檢，確保所有理賠額度都符合現階段需求喔！\n\n${sig}`
+                            : `${c.name} ${title}您好：\n\n定期檢視保單有助於確保保障內容符合現階段家庭與醫療需求。誠摯邀請您撥冗安排年度保單健檢，若有方便的時間歡迎隨時回覆。\n\n${sig}`;
+                    }
+
+                    document.getElementById('lineMessageText').value = msg;
+                },
+                logActivity() {
+                    const c = App.State.clients.find(item => item.id === App.State.lineTargetClientId);
+                    if (!c) return;
+                    c.logs = c.logs || [];
+                    c.logs.unshift({
+                        id: App.Utils.generateId('LOG'),
+                        date: new Date().toISOString().split('T')[0],
+                        type: '💬 LINE 聯繫',
+                        content: '已透過系統產生並發送 LINE 關懷 / 續保提醒訊息。'
+                    });
+                    App.Store.saveAll();
+                    if (App.State.activeClientId === c.id) {
+                        App.ClientDetail.render();
+                    }
+                },
+                copyAndLog() {
+                    const textarea = document.getElementById('lineMessageText');
+                    textarea.select();
+                    document.execCommand('copy');
+                    this.logActivity();
+                    this.close();
+                    App.Utils.showToast('已複製訊息內容並寫入服務追蹤紀錄！');
+                },
+                sendToLineAndLog() {
+                    const text = encodeURIComponent(document.getElementById('lineMessageText').value);
+                    this.logActivity();
+                    this.close();
+                    window.open(`https://line.me/R/msg/text/?${text}`, '_blank');
+                }
+            },
+
+            // =================================================================
+            // 系統設定與資料備份
+            // =================================================================
+            Settings: {
+                openModal() {
+                    document.getElementById('settingSignature').value = App.State.settings.signature || '';
+                    document.getElementById('settingsModal').classList.remove('hidden');
+                    lucide.createIcons();
+                },
+                closeModal() {
+                    document.getElementById('settingsModal').classList.add('hidden');
+                },
+                save() {
+                    App.State.settings.signature = document.getElementById('settingSignature').value.trim();
+                    App.Store.saveAll();
+                    this.closeModal();
+                    App.Utils.showToast('已儲存系統設定');
+                },
+                exportJSON() {
+                    const dataStr = JSON.stringify({
+                        clients: App.State.clients,
+                        catalog: App.State.catalog,
+                        settings: App.State.settings
+                    }, null, 2);
+                    const blob = new Blob([dataStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `Insurance_CRM_Backup_${new Date().toISOString().split('T')[0]}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    App.Utils.showToast('已匯出 JSON 備份檔案');
+                },
+                importJSON(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const parsed = JSON.parse(e.target.result);
+                            if (Array.isArray(parsed.clients)) App.State.clients = parsed.clients;
+                            if (Array.isArray(parsed.catalog)) App.State.catalog = parsed.catalog;
+                            if (parsed.settings) App.State.settings = parsed.settings;
+                            App.Store.saveAll();
+                            this.closeModal();
+                            App.ClientsView.render();
+                            App.Utils.showToast('已成功還原備份資料');
+                        } catch (err) {
+                            App.Utils.showToast('檔案格式錯誤，無法匯入');
+                        }
+                    };
+                    reader.readAsText(file);
+                },
+                resetDemoData() {
+                    App.Store.seedDefaultCatalog();
+                    App.Store.seedDefaultClients();
+                    this.closeModal();
+                    App.ClientsView.render();
+                    App.Utils.showToast('已還原預設範例資料');
+                }
+            }
+        };
+
+        // 啟動應用程式
+        window.addEventListener('DOMContentLoaded', () => {
+            App.Store.init();
+            App.ClientsView.render();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
